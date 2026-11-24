@@ -1,0 +1,6 @@
+numpy>=1.26.4
+pandas>=2.2.3
+pymatgen>=2025.2.18
+Pebble>=5.1.0
+tqdm>=4.67.1
+more-itertools>=10.6.0
