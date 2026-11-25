@@ -10,7 +10,7 @@ settings for the ranking calculations are given in `config.ini`. The charge dete
 for the $K_2NiF_4$ example to work properly since the CIF is not decorated with charges as it is the case for the ICSD 
 data.
 
-## How to perform a calculation for a given structure?
+## Performing calculations
 
 1. Place the respective CIF in the `input` folder.
 2. Optional (if `charge_determination_method` == `"charges_file"` and/or if `neighbor_calculation_method` == `file`): Create ".charges" or a ".cutoffs" files in the input folder.
