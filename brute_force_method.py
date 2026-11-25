@@ -134,7 +134,7 @@ def perform_brute_force_calculation(Struct):
     Struct.error_or_warning(False, "Runtime information: SNS calculation is executed using brute force algorithm.")
     anionSplit, cationSplit = calc_ion_splits(Struct)
 
-    if len(cationSplit) == 1:   # only 1 column matrix --> only one unique matrix, can be returned immediately
+    if Struct.parameter_to_be_minimized_in_brute_force == "segregation" and len(cationSplit) == 1:   # only 1 column matrix --> only one unique matrix, can be returned immediately
         print("Matrix only consists of 1 column, only 1 unique matrix exists.", flush=True)
         SNS = []
         for sublist in cationSplit[0]:
@@ -144,10 +144,7 @@ def perform_brute_force_calculation(Struct):
         return None
 
     # generate all possible permutations for each col and get min and max values that can be reached as col sums
-    col_permutations_values = []
     col_multisets = []
-    min_value_to_add = 0
-    max_value_to_add = 0
     possible_values_for_all_cols = []
     if Struct.parameter_to_be_minimized_in_brute_force == "imbalance" or Struct.parameter_to_be_minimized_in_brute_force == "imbalance_with_ranking" or Struct.parameter_to_be_minimized_in_brute_force == "segregation_with_ranking":
         number_of_rows = np.array(cationSplit[0])[:, 0].sum()
@@ -177,16 +174,14 @@ def perform_brute_force_calculation(Struct):
 
             vals = [x for x in itertools.combinations_with_replacement(possible_values, number_of_rows) if sum(x) == row_sums[i]]
             col_multisets.append(vals)
-    else:
+    else:   # this means that a minimization based on the segregation is performed but only with the adjacent integers per column --> that means only a single multiset per column!
         for cation_list in cationSplit:
             cation_CNs_temp = []
             for sublist in cation_list:
                 for i in range(sublist[0]):
                     cation_CNs_temp.append(sublist[1])
-            min_value_to_add += min(cation_CNs_temp)
-            max_value_to_add += max(cation_CNs_temp)
-            col_permutations_values.append(list(idp(cation_CNs_temp)))
             possible_values_for_all_cols.append(set(cation_CNs_temp))
+            col_multisets.append([cation_CNs_temp])
 
     Struct.possible_values_for_all_cols = possible_values_for_all_cols
 
@@ -232,8 +227,10 @@ def perform_brute_force_calculation(Struct):
 
         print("Cycle", i + 1, "finished with", len(new_multisets), "unique matrices!", flush=True)
 
-    array_permutations = new_multisets
-
+    if len(cationSplit) == 1:       # only 1 col matrix
+        array_permutations = [[multiset] for multiset in old_multisets]
+    else:
+        array_permutations = new_multisets
 
     # calculate the segregation indices or electrostatic imbalances
     if Struct.parameter_to_be_minimized_in_brute_force == "imbalance":
@@ -268,10 +265,7 @@ def perform_brute_force_calculation(Struct):
         values_uns, values_cts = np.unique(all_S_or_Y_values_rounded, return_counts=True)
         Struct.histogram_of_minimized_parameters = list(zip(values_uns, values_cts))
 
-    if len(col_multisets) > 1:   # if more than 1 column
-        all_SNS = [np.transpose(np.vstack(array_permutations[x])) for x in min_val_indices]
-    else:   # if only 1 column matrix
-        all_SNS = [np.transpose(np.array([array_permutations[x]])) for x in min_val_indices]    # the np.array([]) is necessary to raise the ndim of the array from 1 to 2
+    all_SNS = [np.transpose(np.vstack(array_permutations[x])) for x in min_val_indices]
 
     if len(all_SNS) > 1:
         # compare uniques and counts of all SNS and find all unique coordination matrices
@@ -316,7 +310,7 @@ def perform_brute_force_calculation(Struct):
                 min_segregation_but_no_SNS.append(SNS)
         Struct.matrices_with_min_segregation_but_not_SNS = min_segregation_but_no_SNS
 
-    if len(unique_SNS) > 1:
+    if len(unique_SNS_new) > 1:
         Struct.error_or_warning(False, "Warning: Multiple SNS exist! The first one was chosen for further calculations. A full list of all SNS can be found in the datatable.")
         Struct.multiple_SNS_list = unique_SNS_new
         Struct.a_num_ECN = unique_SNS_new[0]
